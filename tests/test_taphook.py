@@ -82,16 +82,9 @@ def start(server: ThreadingHTTPServer) -> None:
     threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
 
 
-def refused_port(case: unittest.TestCase) -> int:
-    """A local port that refuses connections for the rest of the test.
-
-    The socket stays bound but never listens. Releasing the port would let
-    another server in the same test run claim it.
-    """
-    sock = socket.socket()
-    case.addCleanup(sock.close)
-    sock.bind(("127.0.0.1", 0))
-    return int(sock.getsockname()[1])
+# Nothing listens on port 1, so connecting is refused at once on every system.
+# A port that was just released is not safe: the server under test could take it.
+REFUSED_URL = "http://127.0.0.1:1"
 
 
 class TaphookTestCase(unittest.TestCase):
@@ -232,7 +225,7 @@ class ForwardTests(TaphookTestCase):
         self.assertEqual(len(upstream.received), 3)
 
     def test_connection_refused_returns_502_and_still_saves(self) -> None:
-        box = self.taphook(forward=f"http://127.0.0.1:{refused_port(self)}")
+        box = self.taphook(forward=REFUSED_URL)
         response = self.call(box, "POST", "/hook", b"keep me")
         self.assertEqual(response.status, 502)
         self.assertEqual(response.json()["error"], "forwarding_failed")
@@ -312,7 +305,7 @@ class ApiTests(TaphookTestCase):
             with self.subTest(options=options):
                 self.assertEqual(self.replay(box, request_id, options).status, 400)
         down = self.replay(box, request_id,
-                           {"target_url": f"http://127.0.0.1:{refused_port(self)}/"})
+                           {"target_url": REFUSED_URL + "/"})
         self.assertEqual((down.status, down.json()["ok"]), (502, False))
         self.assertEqual(len(self.listing(box)), 2)
 
