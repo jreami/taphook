@@ -6,13 +6,9 @@ All notable changes are listed here. The format follows
 
 ## 0.1.1 - 2026-12-17
 
-### Changed
-
-- The license is now the PolyForm Noncommercial License 1.0.0. Earlier copies
-  stay under the MIT License.
-
 ### Added
 
+- Apache License 2.0
 - Code of conduct, code owners and issue chooser
 
 ## 0.1.0 - 2026-12-17

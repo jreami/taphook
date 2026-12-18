@@ -9,8 +9,8 @@ description = "Capture, inspect and replay webhooks locally. Zero dependencies."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "jreami", email = "328153156+jreami@users.noreply.github.com" }]
-license = "PolyForm-Noncommercial-1.0.0"
-license-files = ["LICENSE"]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 keywords = ["webhook", "debugging", "replay", "http", "websocket", "server-sent-events", "developer-tools"]
 classifiers = [
     "Development Status :: 4 - Beta",

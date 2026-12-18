@@ -7,7 +7,7 @@ no cloud and no dependencies.
 [![CI](https://github.com/jreami/taphook/actions/workflows/ci.yml/badge.svg)](https://github.com/jreami/taphook/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-orange)](https://github.com/jreami/taphook/blob/main/LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](https://github.com/jreami/taphook/blob/main/LICENSE)
 ![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 ![taphook demo: a webhook arrives, is inspected and replayed](https://raw.githubusercontent.com/jreami/taphook/main/docs/demo.gif)
@@ -237,10 +237,4 @@ See [CONTRIBUTING.md](https://github.com/jreami/taphook/blob/main/CONTRIBUTING.m
 
 ## License
 
-taphook is **source-available** under the [PolyForm Noncommercial License 1.0.0](https://github.com/jreami/taphook/blob/main/LICENSE). You may use, change and share it for
-personal, hobby, research, educational and charitable purposes. Selling it, or
-using it in a business, needs a separate commercial license from the author:
-open an issue or contact [@jreami](https://github.com/jreami).
-
-Versions up to 0.1.0 were released under the MIT License, and copies of those
-versions stay under it.
+taphook is licensed under the [Apache License 2.0](https://github.com/jreami/taphook/blob/main/LICENSE).

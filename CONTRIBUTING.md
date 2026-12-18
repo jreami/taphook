@@ -33,10 +33,9 @@ BROWSER=firefox python -m unittest discover -v -s browser_tests -t .
 
 ## Licensing of contributions
 
-taphook is released under the PolyForm Noncommercial License 1.0.0. By opening a
-pull request you confirm that you wrote the change (or may share it) and agree
-that it is distributed under that license, and that the author may also offer it
-under other terms, such as a commercial license.
+By opening a pull request you confirm that you wrote the change (or may share it)
+and agree that it is licensed under the Apache License 2.0, as described in
+section 5 of that license.
 
 Be respectful in issues and reviews; see the
 [code of conduct](CODE_OF_CONDUCT.md). Every change is reviewed by the maintainer
