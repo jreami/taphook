@@ -1,0 +1,6 @@
+
+# Windows batch files need CRLF line endings.
+*.bat text eol=crlf
+
+# Shell start files must keep Unix line endings.
+*.command text eol=lf
