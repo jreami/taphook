@@ -3,6 +3,7 @@ name: Bug report
 about: Something does not work
 title: ""
 labels: bug
+assignees: jreami
 ---
 
 **What happened**

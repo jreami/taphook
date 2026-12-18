@@ -1,6 +1,21 @@
 # Changelog
 
-## 0.1.0
+All notable changes are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com), and versions follow
+[Semantic Versioning](https://semver.org).
+
+## 0.1.1 - 2026-12-17
+
+### Changed
+
+- The license is now the PolyForm Noncommercial License 1.0.0. Earlier copies
+  stay under the MIT License.
+
+### Added
+
+- Code of conduct, code owners and issue chooser
+
+## 0.1.0 - 2026-12-17
 
 First release.
 

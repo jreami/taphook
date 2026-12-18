@@ -3,10 +3,14 @@
 taphook is a local development tool. It has no user accounts or password, and
 it is not meant to be run as a public service.
 
+## Supported versions
+
+Only the latest release receives fixes.
+
 ## Reporting a vulnerability
 
-Please do not open a public issue. Use **Security > Report a vulnerability** on
-the GitHub repository. Include steps to reproduce and the version you used.
+Please do not open a public issue. Use [**Report a vulnerability**](https://github.com/jreami/taphook/security/advisories/new)
+under the repository's Security tab. Include steps to reproduce and the version you used.
 
 ## Worth knowing
 

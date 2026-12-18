@@ -7,8 +7,8 @@ no cloud and no dependencies.
 [![CI](https://github.com/jreami/taphook/actions/workflows/ci.yml/badge.svg)](https://github.com/jreami/taphook/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)
-![License: MIT](https://img.shields.io/badge/license-MIT-green)
-![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-8b7cf6)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-orange)](https://github.com/jreami/taphook/blob/main/LICENSE)
+![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 ![taphook demo: a webhook arrives, is inspected and replayed](https://raw.githubusercontent.com/jreami/taphook/main/docs/demo.gif)
 
@@ -235,4 +235,12 @@ python -m unittest discover -v -s browser_tests -t .
 
 See [CONTRIBUTING.md](https://github.com/jreami/taphook/blob/main/CONTRIBUTING.md) and the [changelog](https://github.com/jreami/taphook/blob/main/CHANGELOG.md).
 
-MIT licensed.
+## License
+
+taphook is **source-available** under the [PolyForm Noncommercial License 1.0.0](https://github.com/jreami/taphook/blob/main/LICENSE). You may use, change and share it for
+personal, hobby, research, educational and charitable purposes. Selling it, or
+using it in a business, needs a separate commercial license from the author:
+open an issue or contact [@jreami](https://github.com/jreami).
+
+Versions up to 0.1.0 were released under the MIT License, and copies of those
+versions stay under it.

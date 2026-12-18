@@ -30,3 +30,14 @@ BROWSER=firefox python -m unittest discover -v -s browser_tests -t .
 - A new signing provider is one function and one entry in `signing.py`, plus a
   test.
 - Never log or store signing secrets.
+
+## Licensing of contributions
+
+taphook is released under the PolyForm Noncommercial License 1.0.0. By opening a
+pull request you confirm that you wrote the change (or may share it) and agree
+that it is distributed under that license, and that the author may also offer it
+under other terms, such as a commercial license.
+
+Be respectful in issues and reviews; see the
+[code of conduct](CODE_OF_CONDUCT.md). Every change is reviewed by the maintainer
+before it is merged.

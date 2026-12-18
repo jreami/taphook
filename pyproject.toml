@@ -8,9 +8,10 @@ dynamic = ["version"]
 description = "Capture, inspect and replay webhooks locally. Zero dependencies."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
+authors = [{ name = "jreami", email = "328153156+jreami@users.noreply.github.com" }]
+license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE"]
-keywords = ["webhook", "debugging", "proxy", "replay", "http", "developer-tools"]
+keywords = ["webhook", "debugging", "replay", "http", "websocket", "server-sent-events", "developer-tools"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
@@ -21,6 +22,8 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+    "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
     "Topic :: Software Development :: Debuggers",
     "Typing :: Typed",
 ]
@@ -28,6 +31,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://github.com/jreami/taphook"
+Source = "https://github.com/jreami/taphook"
 Issues = "https://github.com/jreami/taphook/issues"
 Changelog = "https://github.com/jreami/taphook/blob/main/CHANGELOG.md"
 
