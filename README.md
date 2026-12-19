@@ -40,6 +40,30 @@ resend them as often as you like.
 - **Compressed bodies** (gzip, deflate) shown as readable text
 - **Private**: data stays in a SQLite file on your machine
 
+## Why not webhook.site, ngrok or the Stripe CLI?
+
+Those are good tools, and taphook is meant to sit beside them, not replace them.
+They solve different problems.
+
+| | taphook | Hosted inspectors (webhook.site) | Tunnels (ngrok) | Stripe CLI |
+|---|---|---|---|---|
+| What it is | A local capture, inspect and replay tool | A public URL that records what it receives | A public URL that reaches your computer | Forwards Stripe events to your computer |
+| Where your payloads go | Nowhere: they stay on your computer | To the service's servers | Through the provider's servers | Between Stripe and your computer |
+| Account | None | Depends on the plan | Required | Stripe account |
+| Senders | Anything that speaks HTTP | Anything | Anything | Stripe only |
+| Reachable from the internet | Only if you put a tunnel in front | Yes | Yes | Not needed |
+
+What taphook adds is the loop after the capture:
+
+- **Fully local and private.** Real customer data and production secrets never
+  leave your machine, and it works offline.
+- **Zero dependencies.** Python 3.10 or newer is the only requirement.
+- **Byte-for-byte replay with re-signing.** Edit the event, and taphook signs it
+  again for ten providers so your handler's signature check still passes.
+
+When a service must reach your computer, run a tunnel in front of taphook and
+use both.
+
 ## Quickstart
 
 You need [Python 3.10 or newer](https://www.python.org/downloads/). There is
