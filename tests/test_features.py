@@ -150,6 +150,36 @@ class TransferTests(TaphookTestCase):
     def load(self, box: TaphookServer, data: object) -> int:
         return self.call(box, "POST", API + "/import", json.dumps(data).encode()).status
 
+    def test_redaction_covers_session_style_names_and_path_tokens(self) -> None:
+        box = self.taphook()
+        names = ["X-Session-Id", "X-JWT", "X-Pwd", "X-Credentials", "X-Csrf-Token",
+                 "Proxy-Authorization", "X-Auth-Sid"]
+        keep = {"Content-Type": "application/json", "X-Request-Id": "r-123",
+                "User-Agent": "tests", "X-Forwarded-Proto": "https"}
+        headers = {name: "hunter2" for name in names} | keep
+        query = "&".join(f"{n}=hunter2" for n in ("session", "jwt", "pwd", "credential", "sid"))
+        jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl"
+        for path in ("/hooks/token/hunter2/events", f"/hooks/{jwt}",
+                     "/hooks/sk_live_abcdefgh12345678", "/orders/8f14e45f-ceea-467f-a8d5"):
+            self.call(box, "POST", f"{path}?{query}&page=2", b"{}", headers)
+        data = self.export(box)
+        text = json.dumps(data)
+        self.assertNotIn("hunter2", text)
+        self.assertNotIn(jwt, text)
+        self.assertNotIn("sk_live_abcdefgh12345678", text)
+        paths = sorted(r["path"] for r in data["requests"])
+        self.assertEqual(paths, [
+            "/hooks/[redacted]", "/hooks/[redacted]", "/hooks/token/[redacted]/events",
+            "/orders/8f14e45f-ceea-467f-a8d5"])
+        for item in data["requests"]:
+            sent = dict(item["headers"])
+            self.assertTrue(all(sent[n] == "[redacted]" for n in names), sent)
+            self.assertEqual({k: sent[k] for k in keep}, keep)
+            self.assertIn("page=2", item["query_string"])
+        # The unredacted export still has everything, and redacted files re-import.
+        self.assertIn(jwt, json.dumps(self.export(box, "?redact=0")))
+        self.assertEqual(self.load(self.taphook(), data), 200)
+
     def test_round_trip_redacts_secrets(self) -> None:
         box = self.taphook()
         self.call(box, "POST", "/a?token=hunter2&page=2", b"\x00\xff", {

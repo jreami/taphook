@@ -17,9 +17,33 @@ FORMAT = "taphook"
 VERSION = 1
 REDACTED = "[redacted]"
 MAX_IMPORT = 1000
+# Header and query names whose values are credentials of some kind.
 _SENSITIVE = re.compile(
-    r"auth|cookie|token|secret|signature|hmac|passw|api[-_]?key|(^|[-_])(key|sig)($|[-_])",
+    r"auth|cookie|token|secret|signature|hmac|passw|pwd|credential|session|jwt|bearer"
+    r"|csrf|xsrf|api[-_]?key|(^|[-_])(key|sig|sid)($|[-_])",
     re.IGNORECASE)
+# Values that are recognisable secrets wherever they appear in a URL path.
+_SECRET_VALUE = re.compile(
+    r"eyJ[\w-]+\.[\w-]+\.[\w-]*"  # JSON Web Token
+    r"|(?:sk|rk|pk)_(?:live|test)_\w{8,}|whsec_\w{8,}"  # Stripe
+    r"|gh[pousr]_\w{20,}|github_pat_\w{20,}"  # GitHub
+    r"|xox[abprs]-[\w-]{10,}"  # Slack
+    r"|AKIA[0-9A-Z]{16}")  # AWS access key id
+
+
+def _redact_path(path: str) -> str:
+    """Hide path segments that are credentials.
+
+    A segment is hidden when it looks like a known secret, or when it follows a
+    segment that names one, as in ``/token/<value>``. Ordinary ids are kept.
+    """
+    segments = path.split("/")
+    hidden = False
+    for index, segment in enumerate(segments):
+        if hidden or _SECRET_VALUE.fullmatch(urllib.parse.unquote(segment)):
+            segments[index] = REDACTED
+        hidden = bool(segment) and bool(_SENSITIVE.search(urllib.parse.unquote(segment)))
+    return "/".join(segments)
 
 
 def _redact_query(query: str) -> str:
@@ -32,7 +56,11 @@ def _redact_query(query: str) -> str:
 
 
 def export_requests(records: Sequence[RequestRecord], redact: bool) -> dict[str, Any]:
-    """Build the file contents. Bodies are included exactly as received."""
+    """Build the file contents.
+
+    With ``redact``, credential-like headers, query values and path segments are
+    hidden. Bodies are always included exactly as received.
+    """
     return {
         "format": FORMAT,
         "version": VERSION,
@@ -41,7 +69,7 @@ def export_requests(records: Sequence[RequestRecord], redact: bool) -> dict[str,
             {
                 "timestamp": r.timestamp,
                 "method": r.method,
-                "path": r.path,
+                "path": _redact_path(r.path) if redact else r.path,
                 "query_string": _redact_query(r.query_string) if redact else r.query_string,
                 "headers": [[n, REDACTED if redact and _SENSITIVE.search(n) else v]
                             for n, v in r.headers],
