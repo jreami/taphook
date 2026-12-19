@@ -6,7 +6,6 @@ no cloud and no dependencies.
 
 [![CI](https://github.com/jreami/taphook/actions/workflows/ci.yml/badge.svg)](https://github.com/jreami/taphook/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/taphook)](https://pypi.org/project/taphook/)
-[![Downloads](https://img.shields.io/pypi/dm/taphook)](https://pypi.org/project/taphook/)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](https://github.com/jreami/taphook/blob/main/LICENSE)
