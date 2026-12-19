@@ -6,6 +6,7 @@ import contextlib
 import http.client
 import io
 import json
+import os
 import socket
 import sqlite3
 import struct
@@ -189,6 +190,38 @@ class CaptureTests(TaphookTestCase):
                          b"Content-Length: 999999999\r\n\r\n")
             self.assertIn(b" 413 ", sock.recv(1024))
         self.assertEqual(self.listing(box), [])
+
+    def send_chunked(self, box: TaphookServer, path: str, size: int) -> bytes:
+        with socket.create_connection(("127.0.0.1", box.server_port), timeout=20) as sock:
+            sock.sendall(f"POST {path} HTTP/1.1\r\nHost: localhost\r\n"
+                         "Transfer-Encoding: chunked\r\n\r\n".encode())
+            piece = b"a" * (1024 * 1024)
+            try:
+                for _ in range(size // len(piece)):
+                    sock.sendall(b"%X\r\n%s\r\n" % (len(piece), piece))
+                sock.sendall(b"0\r\n\r\n")
+            except OSError:
+                pass  # The server may answer 413 and hang up before we finish.
+            reply = b""
+            while chunk := sock.recv(4096):
+                reply += chunk
+                if reply.endswith(b"}"):
+                    break
+            return reply
+
+    def test_chunked_bodies_follow_the_same_limits_as_sized_ones(self) -> None:
+        box = self.taphook()
+        reply = self.send_chunked(box, "/big", 11 * 1024 * 1024)
+        self.assertIn(b" 413 ", reply)
+        self.assertIn(b"10 MiB", reply)
+        self.assertEqual(self.listing(box), [])
+        # Imports may be up to 20 MiB. The content is invalid JSON, so a 400 (not a 413)
+        # shows that the whole body was accepted and parsed.
+        reply = self.send_chunked(box, "/_taphook/api/import", 12 * 1024 * 1024)
+        self.assertIn(b" 400 ", reply)
+        self.assertIn(b"could not import", reply)
+        self.assertIn(b" 413 ", self.send_chunked(box, "/_taphook/api/import",
+                                                  21 * 1024 * 1024))
 
     def test_binary_and_unicode_fidelity(self) -> None:
         upstream, url = self.upstream()
@@ -554,6 +587,25 @@ class StoreTests(TaphookTestCase):
         store.add(self.record(b"start-marker " + bytes(400_000) + b" end-marker"))
         self.assertEqual(len(store.list("start-marker")), 1)
         self.assertEqual(store.list("end-marker"), [])
+
+    @unittest.skipIf(os.name == "nt", "Windows has no permission bits")
+    def test_existing_database_files_are_made_private(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            home.chmod(0o755)
+            path = home / "requests.db"
+            path.touch()
+            path.chmod(0o644)
+            for suffix in ("-wal", "-shm"):
+                sibling = home / ("requests.db" + suffix)
+                sibling.touch()
+                sibling.chmod(0o664)
+            store = RequestStore(path)
+            self.addCleanup(store.close)
+            for name in ("requests.db", "requests.db-wal", "requests.db-shm"):
+                self.assertEqual((home / name).stat().st_mode & 0o777, 0o600, name)
+            # A folder the user picked may hold other things, so it is not changed.
+            self.assertEqual(home.stat().st_mode & 0o777, 0o755)
 
     def test_concurrent_writes_and_polling(self) -> None:
         box = self.taphook()

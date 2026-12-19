@@ -46,6 +46,26 @@ CREATE TABLE IF NOT EXISTS requests (
 """
 
 
+def _tighten(database: Path) -> None:
+    """Make an existing database private, where the system has permission bits.
+
+    Only taphook's own files are changed, plus its default folder. A folder the
+    user chose is left alone, because it may hold other things.
+    """
+    if os.name == "nt":
+        return
+    targets = [(database, 0o600)]
+    targets += [(database.with_name(database.name + suffix), 0o600) for suffix in ("-wal", "-shm")]
+    if database.parent == DEFAULT_DB_PATH.expanduser().parent:
+        targets.append((database.parent, 0o700))
+    for target, mode in targets:
+        try:
+            if target.exists() and target.stat().st_mode & 0o077:
+                target.chmod(mode)
+        except OSError:
+            pass  # Not the owner, or a read-only file system. Opening may still work.
+
+
 def new_id() -> str:
     """Return a fresh UUID4 string."""
     return str(uuid.uuid4())
@@ -189,6 +209,8 @@ class RequestStore:
         if not resolved.exists():
             # Captured headers often contain credentials.
             os.close(os.open(resolved, os.O_CREAT | os.O_WRONLY, 0o600))
+        else:
+            _tighten(resolved)
         return str(resolved)
 
     def _prune(self) -> None:

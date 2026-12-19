@@ -227,7 +227,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         risk = ("read, replay and delete captured requests" if args.allow_remote_dashboard
                 else "send requests to it (the dashboard stays on this computer)")
         print(f"taphook: warning: listening beyond localhost. Anyone who can reach this "
-              f"port can {risk}.", file=sys.stderr, flush=True)
+              f"port can {risk}. Webhook endpoints have no password or rate limit, and "
+              f"each connection gets its own thread, so put a firewall in front of it.",
+              file=sys.stderr, flush=True)
 
     signal.signal(signal.SIGTERM, _raise_interrupt)
     try:

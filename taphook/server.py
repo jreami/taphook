@@ -152,9 +152,11 @@ class TaphookHandler(BaseHTTPRequestHandler):
     # -- reading ----------------------------------------------------------
 
     def _read_body(self) -> bytes:
+        limit = (MAX_IMPORT_BYTES if self.path.startswith(f"{PREFIX}/api/import")
+                 else MAX_REQUEST_BYTES)
         try:
             if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
-                return self._read_chunked()
+                return self._read_chunked(limit)
             lengths = set(self.headers.get_all("Content-Length") or [])
             if not lengths:
                 return b""
@@ -162,8 +164,6 @@ class TaphookHandler(BaseHTTPRequestHandler):
             if lengths or not (value.isascii() and value.isdigit()):
                 raise RequestError(400, "invalid Content-Length")
             length = int(value)
-            limit = (MAX_IMPORT_BYTES if self.path.startswith(f"{PREFIX}/api/import")
-                     else MAX_REQUEST_BYTES)
             if length > limit:
                 raise RequestError(413, f"request body exceeds {limit // (1024 * 1024)} MiB")
             data = self.rfile.read(length)
@@ -174,7 +174,7 @@ class TaphookHandler(BaseHTTPRequestHandler):
             self.close_connection = True  # Unread bytes would corrupt keep-alive.
             raise
 
-    def _read_chunked(self) -> bytes:
+    def _read_chunked(self, limit: int) -> bytes:
         data = bytearray()
         while True:
             line = self.rfile.readline(1024).split(b";")[0].strip()
@@ -183,8 +183,8 @@ class TaphookHandler(BaseHTTPRequestHandler):
             size = int(line, 16)
             if size == 0:
                 break
-            if len(data) + size > MAX_REQUEST_BYTES:
-                raise RequestError(413, "request body exceeds 10 MiB")
+            if len(data) + size > limit:
+                raise RequestError(413, f"request body exceeds {limit // (1024 * 1024)} MiB")
             chunk = self.rfile.read(size)
             if len(chunk) != size or self.rfile.readline(3) not in (b"\r\n", b"\n"):
                 raise RequestError(400, "malformed chunk")

@@ -223,6 +223,11 @@ Captured requests can contain API keys and personal data, stored **unencrypted**
   requests started by other websites. A reverse proxy or a named tunnel in front
   of the dashboard therefore gets a 403. To reach the dashboard from another
   machine, use an SSH tunnel (`ssh -L 4040:localhost:4040 host`) instead.
+- Webhook endpoints themselves have no password, rate limit or connection cap
+  (each connection gets a thread, and custom replies can wait up to 30 seconds).
+  Do not expose taphook to the open internet without a firewall or tunnel that
+  limits who can connect. taphook prints a warning when it listens beyond
+  localhost.
 - A tunnel that rewrites `Host` **and** omits forwarding headers would look
   local. Do not use host-header rewriting when exposing taphook.
 - Anyone who can send you webhooks can send a fake one. With a saved secret, the
