@@ -136,7 +136,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--reply-body", metavar="TEXT",
                         help="body to answer with when not forwarding")
     parser.add_argument("--allow-remote-dashboard", action="store_true",
-                        help="let other computers open the dashboard (no password!)")
+                        help="let other computers open the dashboard by IP address; there is no "
+                             "password, so anyone who can reach it can read, replay and delete")
     parser.add_argument("--quiet", action="store_true", help="no banner or request log")
     parser.add_argument("--version", action="version", version=f"taphook {__version__}")
     return parser

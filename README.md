@@ -88,7 +88,7 @@ pipx install git+https://github.com/jreami/taphook.git
 | `--timeout SECONDS` | `10.0` | Upstream socket timeout |
 | `--reply-status CODE` | `200` | Status to answer with when not forwarding |
 | `--reply-body TEXT` | | Body to answer with when not forwarding |
-| `--allow-remote-dashboard` | off | Let other computers open the dashboard |
+| `--allow-remote-dashboard` | off | Let other computers open the dashboard by IP address, with no password (see Security) |
 | `--quiet` | off | No banner or request log |
 | `--version` | | Print the version and exit |
 
@@ -205,11 +205,19 @@ Captured requests can contain API keys and personal data, stored **unencrypted**
 (the database file is created owner-readable only).
 
 - The server listens on your computer only, unless you pass `--host`.
-- The dashboard and API have **no password**. They accept only this computer,
-  even with `--host 0.0.0.0`. `--allow-remote-dashboard` removes that
-  protection, so use it on trusted networks only (Docker needs it).
-- `/_taphook` rejects DNS host names other than `localhost`, proxied requests
-  and requests started by other websites.
+- The dashboard and API have **no password**. By default they accept only
+  requests from this computer, even with `--host 0.0.0.0`. Webhooks themselves
+  are accepted from anywhere.
+- `--allow-remote-dashboard` lets other computers use the dashboard **by IP
+  address**, for example `http://192.168.1.20:4040/_taphook`, which is what
+  Docker needs. Anyone who can reach that port can then read every capture
+  (including an unredacted export), delete them all, and use Replay to send
+  requests to addresses on your network. Use it only on a network you trust.
+- Even with that flag, `/_taphook` still rejects DNS host names other than
+  `localhost`, requests that carry `X-Forwarded-*` or `Forwarded` headers, and
+  requests started by other websites. A reverse proxy or a named tunnel in front
+  of the dashboard therefore gets a 403. To reach the dashboard from another
+  machine, use an SSH tunnel (`ssh -L 4040:localhost:4040 host`) instead.
 - A tunnel that rewrites `Host` **and** omits forwarding headers would look
   local. Do not use host-header rewriting when exposing taphook.
 - Anyone who can send you webhooks can send a fake one. With a saved secret, the

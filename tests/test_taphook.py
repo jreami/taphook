@@ -15,11 +15,15 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr
 from dataclasses import dataclass
+from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
+from taphook.api import check_access
 from taphook.cli import build_parser, format_log_line, main, startup_banner
+from taphook.config import RequestError
 from taphook.db import RequestRecord, RequestStore
 from taphook.server import ServerConfig, TaphookServer
 from taphook.stats import compute_stats, percentile
@@ -348,6 +352,49 @@ class ApiTests(TaphookTestCase):
         # Webhooks themselves are accepted from anywhere.
         self.assertEqual(
             self.call(box, "POST", "/hook", headers={"Host": "x.example"}).status, 200)
+
+
+class DashboardAccessTests(unittest.TestCase):
+    """Who may open the dashboard, with and without --allow-remote-dashboard."""
+
+    def decide(self, *, remote_flag: bool, client: str = "127.0.0.1", host: str = "localhost:4040",
+               headers: dict[str, str] | None = None, bound: str = "127.0.0.1") -> int:
+        message = EmailMessage()
+        message["Host"] = host
+        for name, value in (headers or {}).items():
+            message[name] = value
+        config = ServerConfig(host=bound, allow_remote_dashboard=remote_flag)
+        handler = SimpleNamespace(
+            server=SimpleNamespace(config=config),
+            client_address=(client, 50000), headers=message, command="GET",
+            path="/_taphook/api/requests")
+        try:
+            check_access(cast(Any, handler))
+        except RequestError as error:
+            return error.status
+        return 200
+
+    def test_access_rules_match_the_documentation(self) -> None:
+        cases: list[tuple[str, dict[str, Any], int, int]] = [
+            # description, arguments, status without the flag, status with it
+            ("this computer", {}, 200, 200),
+            ("this computer, IPv6", {"client": "::1", "host": "[::1]:4040"}, 200, 200),
+            ("another computer by IP address",
+             {"client": "192.168.1.9", "host": "192.168.1.20:4040"}, 403, 200),
+            ("another computer by host name",
+             {"client": "192.168.1.9", "host": "box.example:4040"}, 403, 403),
+            ("this computer by host name", {"host": "box.example:4040"}, 403, 403),
+            ("through a reverse proxy",
+             {"headers": {"X-Forwarded-For": "203.0.113.9"}}, 403, 403),
+            ("through a proxy that forwards the host",
+             {"headers": {"Forwarded": "for=203.0.113.9"}}, 403, 403),
+            ("started by another website",
+             {"headers": {"Sec-Fetch-Site": "cross-site"}}, 403, 403),
+        ]
+        for description, arguments, without_flag, with_flag in cases:
+            with self.subTest(description):
+                self.assertEqual(self.decide(remote_flag=False, **arguments), without_flag)
+                self.assertEqual(self.decide(remote_flag=True, **arguments), with_flag)
 
 
 class DisconnectTests(TaphookTestCase):
