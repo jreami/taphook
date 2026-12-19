@@ -85,6 +85,9 @@ def _sign(option: object, headers: Headers, source: RequestRecord, body: bytes,
                                     "targets; type the secret to sign for this one")
     if not isinstance(secret, str):
         raise RequestError(400, "secret must be text")
+    if provider == "standard" and body != source.body:
+        # Receivers may drop a repeated message id, so an edited body gets a new one.
+        headers = [(n, v) for n, v in headers if n.lower() not in ("webhook-id", "svix-id")]
     try:
         return signing.sign(provider, headers, body, secret, int(time.time()))
     except ValueError as exc:

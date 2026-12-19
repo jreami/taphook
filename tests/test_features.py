@@ -118,6 +118,31 @@ class SigningTests(TaphookTestCase):
             fresh_id = self.capture_stripe(fresh)
             self.assertEqual(self.replay(fresh, fresh_id, {"sign": True}).status, 200)
 
+    def test_standard_webhooks_edit_gets_a_new_message_id(self) -> None:
+        upstream, url = self.upstream()
+        box = self.taphook(forward=url)
+        secret = "whsec_" + base64.b64encode(b"k" * 24).decode()
+        self.call(box, "POST", "/hook", b'{"a":1}', {
+            "webhook-id": "msg_original", "webhook-timestamp": "1", "webhook-signature": "v1,x"})
+        request_id = str(self.listing(box)[0]["id"])
+        sign = {"provider": "standard", "secret": secret}
+
+        def sent_id() -> str:
+            return dict(upstream.received[-1].headers)["webhook-id"]
+
+        self.assertEqual(self.replay(box, request_id, {"sign": sign}).status, 200)
+        self.assertEqual(sent_id(), "msg_original")  # Same event, same id.
+        self.assertEqual(self.replay(box, request_id, {"sign": sign, "body": '{"a":2}'}).status,
+                         200)
+        edited = sent_id()
+        self.assertNotEqual(edited, "msg_original")
+        self.assertRegex(edited, r"^msg_[0-9a-f]{32}$")
+        sent = dict(upstream.received[-1].headers)
+        message = f"{edited}.{sent['webhook-timestamp']}.".encode() + b'{"a":2}'
+        expected = base64.b64encode(
+            hmac.new(b"k" * 24, message, hashlib.sha256).digest()).decode()
+        self.assertEqual(sent["webhook-signature"], "v1," + expected)
+
     def test_signing_errors(self) -> None:
         box = self.taphook()
         request_id = self.capture_stripe(box)
