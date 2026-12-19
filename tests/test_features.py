@@ -88,6 +88,36 @@ class SigningTests(TaphookTestCase):
             self.assertEqual(info.json()["signing"], ["stripe"])
             self.assertNotIn(SECRET.encode(), info.body)
 
+    def test_imported_requests_are_never_signed_with_the_saved_secret(self) -> None:
+        upstream, url = self.upstream()
+        with mock.patch.dict(os.environ, {"TAPHOOK_STRIPE_SECRET": SECRET}):
+            source = self.taphook(forward=url)
+            self.capture_stripe(source)
+            data = self.export(source)
+            box = self.taphook(forward=url)
+            self.assertEqual(self.load(box, data), 200)
+            request_id = self.listing(box)[0]["id"]
+            self.assertFalse(self.detail(box, request_id)["signer"]["auto"])
+            sent_before = len(upstream.received)
+            refused = self.replay(box, request_id, {"sign": True})
+            self.assertEqual(refused.status, 400)
+            self.assertIn("imported", refused.json()["error"])
+            self.assertEqual(len(upstream.received), sent_before)  # Nothing was sent.
+            # A plain replay does not launder the flag either.
+            plain = self.replay(box, request_id).json()
+            self.assertTrue(plain["request"]["imported"])
+            self.assertEqual(self.replay(box, plain["id"], {"sign": True}).status, 400)
+            # Typing the secret for this one replay is still allowed.
+            typed = self.replay(box, request_id, {"sign": {"provider": "stripe",
+                                                         "secret": "typed"}})
+            self.assertEqual(typed.status, 200)
+            self.assertNotIn(SECRET, dict(upstream.received[-1].headers)["Stripe-Signature"])
+        # Requests captured here still sign automatically, for local targets.
+        with mock.patch.dict(os.environ, {"TAPHOOK_STRIPE_SECRET": SECRET}):
+            fresh = self.taphook(forward=url)
+            fresh_id = self.capture_stripe(fresh)
+            self.assertEqual(self.replay(fresh, fresh_id, {"sign": True}).status, 200)
+
     def test_signing_errors(self) -> None:
         box = self.taphook()
         request_id = self.capture_stripe(box)
@@ -144,12 +174,6 @@ class ReplyTests(TaphookTestCase):
 
 
 class TransferTests(TaphookTestCase):
-    def export(self, box: TaphookServer, query: str = "") -> dict[str, Any]:
-        return dict(self.call(box, "GET", API + "/export" + query).json())
-
-    def load(self, box: TaphookServer, data: object) -> int:
-        return self.call(box, "POST", API + "/import", json.dumps(data).encode()).status
-
     def test_redaction_covers_session_style_names_and_path_tokens(self) -> None:
         box = self.taphook()
         names = ["X-Session-Id", "X-JWT", "X-Pwd", "X-Credentials", "X-Csrf-Token",

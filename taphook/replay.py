@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from dataclasses import replace
 from typing import Any
 
 from taphook import signing
@@ -70,6 +71,10 @@ def _sign(option: object, headers: Headers, source: RequestRecord, body: bytes,
         raise RequestError(400, "choose a signing provider: " + ", ".join(signing.PROVIDERS))
     secret = option.get("secret")
     if not secret:
+        # A file someone sent you must never be signed with your own secret.
+        if source.imported:
+            raise RequestError(400, "imported requests are not signed with the saved "
+                                    "secret; type the secret to sign this one")
         secret = signing.env_secret(provider)
         if secret is None:
             raise RequestError(400, "enter the signing secret, or set "
@@ -131,4 +136,5 @@ def replay(source: RequestRecord, raw_options: bytes, default_url: str | None,
     result = send_upstream(method, url, headers, body, timeout)
     record = make_record(method, path, query, headers, body, url, result,
                          result.duration_ms, is_replay=True)
-    return record, result
+    # A replay of imported data stays untrusted, or it could launder the flag.
+    return replace(record, imported=source.imported), result

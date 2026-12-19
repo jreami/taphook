@@ -125,6 +125,12 @@ class TaphookTestCase(unittest.TestCase):
     def detail(self, server: TaphookServer, request_id: str) -> dict[str, Any]:
         return dict(self.call(server, "GET", f"/_taphook/api/requests/{request_id}").json())
 
+    def export(self, server: TaphookServer, query: str = "") -> dict[str, Any]:
+        return dict(self.call(server, "GET", "/_taphook/api/export" + query).json())
+
+    def load(self, server: TaphookServer, data: object) -> int:
+        return self.call(server, "POST", "/_taphook/api/import", json.dumps(data).encode()).status
+
     def replay(self, server: TaphookServer, request_id: str,
                options: dict[str, Any] | None = None) -> Response:
         return self.call(server, "POST", f"/_taphook/api/replay/{request_id}",
