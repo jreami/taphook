@@ -7,6 +7,7 @@ import http.client
 import io
 import json
 import socket
+import sqlite3
 import struct
 import tempfile
 import threading
@@ -20,11 +21,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
+from unittest import mock
 
 from taphook.api import check_access
 from taphook.cli import build_parser, format_log_line, main, startup_banner
+from taphook.compression import decode_body
 from taphook.config import RequestError
-from taphook.db import RequestRecord, RequestStore
+from taphook.db import MEMORY, RequestRecord, RequestStore
 from taphook.server import ServerConfig, TaphookServer
 from taphook.stats import compute_stats, percentile
 
@@ -486,6 +489,71 @@ class StoreTests(TaphookTestCase):
         for number in range(5):
             self.call(box, "GET", f"/{number}")
         self.assertEqual([i["path"] for i in self.listing(box)], ["/4", "/3", "/2"])
+
+    def record(self, body: bytes = b"x", path: str = "/p") -> RequestRecord:
+        return RequestRecord(method="POST", path=path, query_string="", headers=[],
+                             body=body, content_type="", forward_url=None, forward_status=200,
+                             forward_headers=None, forward_body=None, duration_ms=1.0)
+
+    def test_size_limit_prunes_oldest_first(self) -> None:
+        store = RequestStore(MEMORY, max_bytes=100_000)
+        self.addCleanup(store.close)
+        for number in range(10):  # About 27 KB each once encoded.
+            store.add(self.record(bytes(20_000), f"/{number}"))
+        kept = [item.path for item in store.list()]
+        self.assertEqual(kept, ["/9", "/8", "/7"])  # 3 x ~27 KB fits, a 4th does not.
+        # One record larger than the whole limit is still kept, alone.
+        store.add(self.record(bytes(200_000), "/huge"))
+        self.assertEqual([item.path for item in store.list()], ["/huge"])
+        store.add(self.record(b"small", "/after"))
+        self.assertEqual([item.path for item in store.list()], ["/after"])
+
+    def test_growing_stream_counts_towards_the_limit(self) -> None:
+        store = RequestStore(MEMORY, max_bytes=50_000)
+        self.addCleanup(store.close)
+        store.add(self.record(b"a", "/old"))
+        streaming = self.record(b"b", "/stream")
+        store.add(streaming)
+        store.set_response(streaming.id, bytes(60_000))
+        self.assertEqual([item.path for item in store.list()], ["/stream"])
+        with self.assertRaises(ValueError):
+            RequestStore(MEMORY, max_bytes=0)
+
+    @unittest.skipIf(sqlite3.sqlite_version_info < (3, 35), "DROP COLUMN needs SQLite 3.35")
+    def test_existing_databases_are_upgraded_with_sizes(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "old.db"
+            first = RequestStore(path)
+            first.add(self.record(bytes(30_000), "/a"), self.record(bytes(30_000), "/b"))
+            first.close()
+            connection = sqlite3.connect(path)
+            connection.execute("ALTER TABLE requests DROP COLUMN stored_bytes")
+            connection.commit()
+            connection.close()
+            reopened = RequestStore(path, max_bytes=50_000)  # Sizes are rebuilt, then pruned.
+            self.addCleanup(reopened.close)
+            reopened.add(self.record(b"x", "/c"))
+            self.assertEqual([item.path for item in reopened.list()], ["/c", "/b"])
+
+    def test_search_is_cached_until_something_changes(self) -> None:
+        store = RequestStore(MEMORY)
+        self.addCleanup(store.close)
+        store.add(self.record(b"needle in here", "/a"))
+        with mock.patch("taphook.db.decode_body", wraps=decode_body) as spy:
+            self.assertEqual(len(store.list("needle")), 1)
+            self.assertEqual(len(store.list("needle")), 1)
+            self.assertEqual(spy.call_count, 1)  # The second poll did no decoding.
+            store.add(self.record(b"another needle", "/b"))
+            self.assertEqual(len(store.list("needle")), 2)
+            store.clear()
+            self.assertEqual(store.list("needle"), [])
+
+    def test_search_only_reads_the_start_of_huge_bodies(self) -> None:
+        store = RequestStore(MEMORY)
+        self.addCleanup(store.close)
+        store.add(self.record(b"start-marker " + bytes(400_000) + b" end-marker"))
+        self.assertEqual(len(store.list("start-marker")), 1)
+        self.assertEqual(store.list("end-marker"), [])
 
     def test_concurrent_writes_and_polling(self) -> None:
         box = self.taphook()

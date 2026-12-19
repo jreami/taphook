@@ -18,6 +18,10 @@ Headers = list[tuple[str, str]]
 
 DEFAULT_DB_PATH = Path("~/.taphook/requests.db")
 MEMORY = ":memory:"
+DEFAULT_MAX_BYTES = 512 * 1024 * 1024
+# Search reads this much of each body, so a poll never decodes huge captures.
+SEARCH_BYTES = 256 * 1024
+_SEARCH_B64 = (SEARCH_BYTES + 2) // 3 * 4
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS requests (
@@ -36,7 +40,8 @@ CREATE TABLE IF NOT EXISTS requests (
     forward_body_b64     TEXT,
     duration_ms          REAL NOT NULL,
     is_replay            INTEGER NOT NULL CHECK (is_replay IN (0, 1)),
-    is_imported          INTEGER NOT NULL DEFAULT 0
+    is_imported          INTEGER NOT NULL DEFAULT 0,
+    stored_bytes         INTEGER NOT NULL DEFAULT 0
 )
 """
 
@@ -144,10 +149,15 @@ class RequestStore:
     """
 
     def __init__(self, path: str | os.PathLike[str] = DEFAULT_DB_PATH,
-                 max_requests: int = 500) -> None:
+                 max_requests: int = 500, max_bytes: int = DEFAULT_MAX_BYTES) -> None:
         if max_requests < 1:
             raise ValueError("max_requests must be at least 1")
+        if max_bytes < 1:
+            raise ValueError("max_bytes must be at least 1")
         self.max_requests = max_requests
+        self.max_bytes = max_bytes
+        self._version = 0  # Bumped by every change, to expire cached searches.
+        self._search_cache: tuple[tuple[int, str, str], list[RequestSummary]] | None = None
         self.path = self._prepare(path)
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(self.path, check_same_thread=False, timeout=10.0)
@@ -160,6 +170,13 @@ class RequestStore:
             if "is_imported" not in columns:  # Databases from earlier versions.
                 self._conn.execute(
                     "ALTER TABLE requests ADD COLUMN is_imported INTEGER NOT NULL DEFAULT 0")
+            if "stored_bytes" not in columns:
+                self._conn.execute(
+                    "ALTER TABLE requests ADD COLUMN stored_bytes INTEGER NOT NULL DEFAULT 0")
+                self._conn.execute(
+                    "UPDATE requests SET stored_bytes = length(headers_json) + length(body_b64)"
+                    " + IFNULL(length(forward_headers_json), 0)"
+                    " + IFNULL(length(forward_body_b64), 0)")
             self._prune()
 
     @staticmethod
@@ -175,11 +192,24 @@ class RequestStore:
         return str(resolved)
 
     def _prune(self) -> None:
+        """Drop the oldest records beyond the count limit or the size limit.
+
+        The newest record is always kept, even if it alone exceeds the size
+        limit, so a single large capture is never lost the moment it arrives.
+        """
+        self._version += 1
         self._conn.execute(
             "DELETE FROM requests WHERE seq NOT IN "
             "(SELECT seq FROM requests ORDER BY seq DESC LIMIT ?)",
             (self.max_requests,),
         )
+        total = 0
+        for position, (seq, size) in enumerate(self._conn.execute(
+                "SELECT seq, stored_bytes FROM requests ORDER BY seq DESC").fetchall()):
+            total += size
+            if total > self.max_bytes and position > 0:
+                self._conn.execute("DELETE FROM requests WHERE seq <= ?", (seq,))
+                break
 
     def add(self, *records: RequestRecord) -> None:
         """Insert records in one transaction and enforce the retention limit."""
@@ -189,36 +219,48 @@ class RequestStore:
             self._prune()
 
     def _insert(self, record: RequestRecord) -> None:
+        headers_json = json.dumps(record.headers)
+        body_b64 = _encode(record.body)
+        forward_headers_json = (None if record.forward_headers is None
+                                else json.dumps(record.forward_headers))
+        forward_body_b64 = None if record.forward_body is None else _encode(record.forward_body)
+        stored = (len(headers_json) + len(body_b64) + len(forward_headers_json or "")
+                  + len(forward_body_b64 or ""))
         values = (
             record.id,
             record.timestamp,
             record.method,
             record.path,
             record.query_string,
-            json.dumps(record.headers),
-            _encode(record.body),
+            headers_json,
+            body_b64,
             record.content_type,
             record.forward_url,
             record.forward_status,
-            None if record.forward_headers is None else json.dumps(record.forward_headers),
-            None if record.forward_body is None else _encode(record.forward_body),
+            forward_headers_json,
+            forward_body_b64,
             record.duration_ms,
             int(record.is_replay),
             int(record.imported),
+            stored,
         )
         self._conn.execute(
             "INSERT INTO requests (id, timestamp, method, path, query_string, "
             "headers_json, body_b64, content_type, forward_url, forward_status, "
-            "forward_headers_json, forward_body_b64, duration_ms, is_replay, is_imported) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "forward_headers_json, forward_body_b64, duration_ms, is_replay, is_imported, "
+            "stored_bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             values,
         )
 
     def set_response(self, request_id: str, body: bytes) -> None:
         """Update the captured response of a stream that is still running."""
         with self._lock, self._conn:
-            self._conn.execute("UPDATE requests SET forward_body_b64 = ? WHERE id = ?",
-                               (_encode(body), request_id))
+            encoded = _encode(body)
+            self._conn.execute(
+                "UPDATE requests SET forward_body_b64 = ?, stored_bytes = stored_bytes"
+                " - IFNULL(length(forward_body_b64), 0) + ? WHERE id = ?",
+                (encoded, len(encoded), request_id))
+            self._prune()
 
     def get(self, request_id: str) -> RequestRecord | None:
         """Return one record, or ``None`` if it does not exist."""
@@ -255,7 +297,11 @@ class RequestStore:
         query string and the decoded body. ``method`` is an exact match.
         """
         needle = query.casefold()
-        body_column = "body_b64" if needle else "NULL"
+        key = (self._version, needle, method)
+        cached = self._search_cache
+        if needle and cached is not None and cached[0] == key:
+            return list(cached[1])
+        body_column = f"substr(body_b64, 1, {_SEARCH_B64})" if needle else "NULL"
         headers_column = "headers_json" if needle else "NULL"
         sql = (
             "SELECT seq, id, timestamp, method, path, query_string, content_type, "
@@ -298,11 +344,14 @@ class RequestStore:
                 imported=bool(row["is_imported"]),
                 size=row["size"],
             ))
-        return results
+        if needle:
+            self._search_cache = (key, results)
+        return list(results)
 
     def clear(self) -> int:
         """Delete everything and return the number of rows removed."""
         with self._lock, self._conn:
+            self._version += 1
             return self._conn.execute("DELETE FROM requests").rowcount
 
     def close(self) -> None:

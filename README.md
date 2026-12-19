@@ -85,6 +85,7 @@ pipx install git+https://github.com/jreami/taphook.git
 | `--db PATH` | `~/.taphook/requests.db` | SQLite database file |
 | `--in-memory` | off | Keep nothing on disk (excludes `--db`) |
 | `--max-requests N` | `500` | Retain only the newest N requests |
+| `--max-storage MB` | `512` | Retain at most this many MB of captures; the oldest go first |
 | `--timeout SECONDS` | `10.0` | Upstream socket timeout |
 | `--reply-status CODE` | `200` | Status to answer with when not forwarding |
 | `--reply-body TEXT` | | Body to answer with when not forwarding |
@@ -189,6 +190,10 @@ flowchart LR
 - **Failures**: an unreachable target yields `502`, a timeout `504`. The request
   is saved either way.
 - **Limits**: request bodies up to 10 MiB, upstream responses up to 50 MiB.
+  Stored captures are capped at 500 requests and 512 MB, oldest first (see
+  `--max-requests` and `--max-storage`). The newest capture is always kept.
+- **Search** reads the first 256 KiB of each body, and repeated searches reuse
+  their result until something changes.
 - **Streaming** (`text/event-stream`, NDJSON) is relayed as it arrives. The
   first 1 MiB is stored, and a stream that stays silent for 5 minutes is closed.
   Replaying a stream collects what arrives within `--timeout`.

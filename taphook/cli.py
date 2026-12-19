@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import TextIO
 
 from taphook import __version__
-from taphook.db import DEFAULT_DB_PATH, MEMORY, RequestRecord, RequestStore
+from taphook.db import DEFAULT_DB_PATH, DEFAULT_MAX_BYTES, MEMORY, RequestRecord, RequestStore
 from taphook.server import (
     PREFIX,
     CustomReply,
@@ -127,6 +127,10 @@ def build_parser() -> argparse.ArgumentParser:
                          help=f"SQLite file (default: {DEFAULT_DB_PATH})")
     storage.add_argument("--in-memory", action="store_true",
                          help="keep requests in memory only")
+    parser.add_argument("--max-storage", type=_positive_int, default=DEFAULT_MAX_BYTES >> 20,
+                        metavar="MB",
+                        help="keep at most this many megabytes of captures "
+                             "(default: %(default)s)")
     parser.add_argument("--max-requests", type=_positive_int, default=500, metavar="N",
                         help="requests to retain (default: 500)")
     parser.add_argument("--timeout", type=_positive_float, default=10.0, metavar="SECONDS",
@@ -182,7 +186,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 pass  # A closed or limited console must not break capture.
 
     try:
-        store = RequestStore(MEMORY if args.in_memory else args.db, args.max_requests)
+        store = RequestStore(MEMORY if args.in_memory else args.db, args.max_requests,
+                             args.max_storage << 20)
     except (OSError, sqlite3.Error) as exc:
         print(f"taphook: cannot open database: {exc}", file=sys.stderr)
         return 1
