@@ -564,9 +564,11 @@ class StoreTests(TaphookTestCase):
             connection.commit()
             connection.close()
             reopened = RequestStore(path, max_bytes=50_000)  # Sizes are rebuilt, then pruned.
-            self.addCleanup(reopened.close)
-            reopened.add(self.record(b"x", "/c"))
-            self.assertEqual([item.path for item in reopened.list()], ["/c", "/b"])
+            try:
+                reopened.add(self.record(b"x", "/c"))
+                self.assertEqual([item.path for item in reopened.list()], ["/c", "/b"])
+            finally:
+                reopened.close()  # Windows cannot delete a file that is still open.
 
     def test_search_is_cached_until_something_changes(self) -> None:
         store = RequestStore(MEMORY)
@@ -601,11 +603,13 @@ class StoreTests(TaphookTestCase):
                 sibling.touch()
                 sibling.chmod(0o664)
             store = RequestStore(path)
-            self.addCleanup(store.close)
-            for name in ("requests.db", "requests.db-wal", "requests.db-shm"):
-                self.assertEqual((home / name).stat().st_mode & 0o777, 0o600, name)
-            # A folder the user picked may hold other things, so it is not changed.
-            self.assertEqual(home.stat().st_mode & 0o777, 0o755)
+            try:
+                for name in ("requests.db", "requests.db-wal", "requests.db-shm"):
+                    self.assertEqual((home / name).stat().st_mode & 0o777, 0o600, name)
+                # A folder the user picked may hold other things, so it is not changed.
+                self.assertEqual(home.stat().st_mode & 0o777, 0o755)
+            finally:
+                store.close()
 
     def test_concurrent_writes_and_polling(self) -> None:
         box = self.taphook()
