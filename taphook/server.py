@@ -90,6 +90,12 @@ class TaphookServer(ThreadingHTTPServer):
             return join_url(self.config.forward, record.path, record.query_string)
         return record.forward_url
 
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        """Ignore clients that hang up; report everything else."""
+        if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
     def save(self, record: RequestRecord) -> None:
         self.store.add(record)
         if self.on_record is not None:

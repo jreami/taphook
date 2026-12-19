@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import io
 import json
 import socket
+import struct
 import tempfile
 import threading
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr
@@ -345,6 +348,39 @@ class ApiTests(TaphookTestCase):
         # Webhooks themselves are accepted from anywhere.
         self.assertEqual(
             self.call(box, "POST", "/hook", headers={"Host": "x.example"}).status, 200)
+
+
+class DisconnectTests(TaphookTestCase):
+    def test_hanging_up_prints_no_traceback(self) -> None:
+        box = self.taphook()
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            for partial in (b"", b"POST /hook HTTP/1.1\r\nHost: x\r\nContent-Length: 50\r\n\r\nab",
+                            b"GET /hook HTT"):
+                with socket.create_connection(("127.0.0.1", box.server_port)) as sock:
+                    sock.sendall(partial)
+                    # An abortive close sends a reset instead of a polite FIN.
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER,
+                                    struct.pack("ii", 1, 0))
+            time.sleep(0.3)
+            self.assertEqual(self.call(box, "POST", "/after").status, 200)
+        self.assertEqual(errors.getvalue(), "")
+
+    def test_handle_error_hides_disconnects_but_reports_real_errors(self) -> None:
+        box = self.taphook()
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            for exc in (ConnectionResetError(), BrokenPipeError(), TimeoutError()):
+                try:
+                    raise exc
+                except OSError:
+                    box.handle_error(None, ("127.0.0.1", 1))
+            self.assertEqual(errors.getvalue(), "")
+            try:
+                raise ValueError("a genuine bug")
+            except ValueError:
+                box.handle_error(None, ("127.0.0.1", 1))
+        self.assertIn("ValueError: a genuine bug", errors.getvalue())
 
 
 class StatsTests(TaphookTestCase):
