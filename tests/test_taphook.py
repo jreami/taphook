@@ -192,22 +192,34 @@ class CaptureTests(TaphookTestCase):
         self.assertEqual(self.listing(box), [])
 
     def send_chunked(self, box: TaphookServer, path: str, size: int) -> bytes:
+        """Send a chunked body and return the reply.
+
+        The server may answer 413 and hang up while the body is still being sent.
+        Windows then resets the connection and drops unread data, so the reply is
+        read on its own thread while the body goes out.
+        """
+        reply = bytearray()
         with socket.create_connection(("127.0.0.1", box.server_port), timeout=20) as sock:
-            sock.sendall(f"POST {path} HTTP/1.1\r\nHost: localhost\r\n"
-                         "Transfer-Encoding: chunked\r\n\r\n".encode())
-            piece = b"a" * (1024 * 1024)
+            def read_reply() -> None:
+                try:
+                    while chunk := sock.recv(4096):
+                        reply.extend(chunk)
+                except OSError:
+                    pass
+
+            reader = threading.Thread(target=read_reply, daemon=True)
+            reader.start()
             try:
+                sock.sendall(f"POST {path} HTTP/1.1\r\nHost: localhost\r\n"
+                             "Transfer-Encoding: chunked\r\n\r\n".encode())
+                piece = b"a" * (1024 * 1024)
                 for _ in range(size // len(piece)):
                     sock.sendall(b"%X\r\n%s\r\n" % (len(piece), piece))
                 sock.sendall(b"0\r\n\r\n")
             except OSError:
-                pass  # The server may answer 413 and hang up before we finish.
-            reply = b""
-            while chunk := sock.recv(4096):
-                reply += chunk
-                if reply.endswith(b"}"):
-                    break
-            return reply
+                pass
+            reader.join(timeout=10)
+        return bytes(reply)
 
     def test_chunked_bodies_follow_the_same_limits_as_sized_ones(self) -> None:
         box = self.taphook()
