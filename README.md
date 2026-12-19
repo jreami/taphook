@@ -66,38 +66,49 @@ use both.
 
 ## Quickstart
 
-You need [Python 3.10 or newer](https://www.python.org/downloads/). There is
-nothing else to install.
+You need [Python 3.10 or newer](https://www.python.org/downloads/). taphook has
+no dependencies.
+
+### Install
+
+```bash
+pipx install taphook        # recommended: installs a `taphook` command
+taphook
+```
+
+Other ways to run it:
+
+```bash
+uvx taphook                 # run without installing, with uv
+pip install taphook         # into the current environment
+```
+
+### Run from the source instead
 
 1. Download this repository (**Code > Download ZIP**, then unzip) or clone it:
    `git clone https://github.com/jreami/taphook.git`
-2. Open a terminal in the folder that contains `README.md`.
-3. Double-click `start-windows.bat` on Windows, or `start-mac.command` on
+2. Double-click `start-windows.bat` on Windows, or `start-mac.command` on
    macOS. Both also open the dashboard. The first time on a Mac, right-click the
    file and choose **Open** (on newer versions, allow it under **System Settings >
-   Privacy & Security**). Or start taphook from a terminal:
+   Privacy & Security**). Or start taphook from a terminal in that folder:
 
    ```bash
    python3 -m taphook     # macOS and Linux
    py -m taphook          # Windows
    ```
 
-4. Open <http://127.0.0.1:4040/_taphook> and press **Send a test request**.
+### Use it
+
+Open <http://127.0.0.1:4040/_taphook> and press **Send a test request**.
 
 To pass requests on to your own app, add its address:
 
 ```bash
-python3 -m taphook --forward http://localhost:3000
+taphook --forward http://localhost:3000
 ```
 
 Press `Ctrl+C` to stop. Without `--forward`, taphook stores each request and
 answers `200 {"status": "captured", ...}`.
-
-To install a `taphook` command instead:
-
-```bash
-pipx install git+https://github.com/jreami/taphook.git
-```
 
 ## CLI reference
 

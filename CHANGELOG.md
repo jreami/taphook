@@ -4,6 +4,13 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com), and versions follow
 [Semantic Versioning](https://semver.org).
 
+## 0.2.1 - 2026-12-19
+
+### Added
+
+- Install with `pipx install taphook`, `uvx taphook` or `pip install taphook`
+- Release workflow that publishes to PyPI with trusted publishing
+
 ## 0.2.0 - 2026-12-18
 
 ### Security
