@@ -20,6 +20,13 @@ mypy taphook tests
 BROWSER=firefox python -m unittest discover -v -s browser_tests -t .
 ```
 
+Test coverage is about 95% (81 unit tests plus browser tests). To measure it:
+
+```bash
+pip install coverage
+coverage run -m unittest discover -s tests -t . && coverage report
+```
+
 ## Guidelines
 
 - At runtime use only the Python standard library.
