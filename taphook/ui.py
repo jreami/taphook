@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from taphook.logo import ICON, MARK
+
 _WEB = Path(__file__).parent / "web"
 # Order matters: later files use what earlier ones define.
 _SCRIPTS = ("core", "list", "format", "inspector", "replay", "views", "analytics",
@@ -22,7 +24,9 @@ def build_page() -> str:
     script = "\n".join(_read(f"{name}.js") for name in _SCRIPTS)
     return (_read("index.html")
             .replace("/*{styles}*/", _read("styles.css"))
-            .replace("/*{script}*/", script))
+            .replace("/*{script}*/", script)
+            .replace("__MARK__", MARK)
+            .replace("__ICON__", ICON))
 
 
 DASHBOARD_HTML: str = build_page()

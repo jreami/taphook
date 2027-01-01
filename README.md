@@ -1,8 +1,13 @@
-# 🪝 taphook
+<p align="center">
+  <img src="https://raw.githubusercontent.com/jreami/taphook/main/docs/logo.png" width="112" alt="taphook logo">
+</p>
 
-**See every webhook. Replay it until your handler works.** A local HTTP capture,
-inspection and replay debugger that is one `python -m` away, with no account,
-no cloud and no dependencies.
+# taphook
+
+*See every webhook. Replay it until your handler works.*
+
+**A local HTTP capture, inspection and replay debugger** that is one `python -m` away,
+with no account, no cloud and no dependencies.
 
 [![CI](https://github.com/jreami/taphook/actions/workflows/ci.yml/badge.svg)](https://github.com/jreami/taphook/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/taphook)](https://pypi.org/project/taphook/)
