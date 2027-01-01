@@ -27,6 +27,6 @@ body:
     id: versions
     attributes:
       label: taphook version, Python version and operating system
-      placeholder: taphook 0.2.1, Python 3.13, Windows 11
+      placeholder: taphook 0.2.2, Python 3.13, Windows 11
     validations:
       required: true

@@ -4,7 +4,7 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com), and versions follow
 [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.2 - 2027-01-01
 
 ### Added
 - A live demo on GitHub Pages: the real dashboard and Python code run in the browser with sample requests, so people can try taphook without installing it.
@@ -13,6 +13,7 @@ All notable changes are listed here. The format follows
 
 ### Changed
 - Bug reports and feature requests use issue forms.
+- The README screenshots and demo animation show the new logo. The animation is about a sixth of its old size.
 
 ## 0.2.1 - 2026-12-19
 
