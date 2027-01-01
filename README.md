@@ -16,6 +16,8 @@ with no account, no cloud and no dependencies.
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](https://github.com/jreami/taphook/blob/main/LICENSE)
 ![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
+**[Try the live demo in your browser](https://jreami.github.io/taphook/)**: the real dashboard and code, running locally in the page, with sample requests to inspect and replay. Nothing to install.
+
 ![taphook demo: a webhook arrives, is inspected and replayed](https://raw.githubusercontent.com/jreami/taphook/main/docs/demo.gif)
 
 ![taphook dashboard](https://raw.githubusercontent.com/jreami/taphook/main/docs/dashboard.png)

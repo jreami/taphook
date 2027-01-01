@@ -4,6 +4,16 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com), and versions follow
 [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+- A live demo on GitHub Pages: the real dashboard and Python code run in the browser with sample requests, so people can try taphook without installing it.
+- The new logo, in the dashboard, the README and the social preview image.
+- Python 3.14 is tested and listed as supported.
+
+### Changed
+- Bug reports and feature requests use issue forms.
+
 ## 0.2.1 - 2026-12-19
 
 ### Added

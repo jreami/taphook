@@ -24,7 +24,7 @@ jobs:
           python-version: "3.13"
       - run: pip install ruff==0.16.9 mypy==2.3.1 build
       - run: ruff check .
-      - run: mypy taphook tests
+      - run: mypy taphook tests tools
       - run: python -m build
 
   test:

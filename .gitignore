@@ -29,3 +29,6 @@ taphook-requests*.json
 *.swp
 .DS_Store
 Thumbs.db
+
+# Built demo
+site/
