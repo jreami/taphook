@@ -51,7 +51,7 @@ async function sendTest() {
 
 function hero() {
   const command = sampleCommand();
-  const beacon = el("div", {class: "beacon"}, icon("M5 8h11M11 8v10a4 4 0 0 1-8 0v-2M16 4v8M20 8h-4"));
+  const beacon = el("div", {class: "beacon"}, el("img", {src: "__MARK__", alt: "", width: 54, height: 54}));
   return el("div", {class: "hero shown"}, beacon,
     el("h1", {}, "Point a webhook here"),
     el("p", {}, "Every request sent to " + location.origin + " shows up on the left, ready to inspect and replay."),

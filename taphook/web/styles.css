@@ -248,9 +248,9 @@ details[open] p{animation:rise .25s ease-out}
 .grow .bar-row .fill{transform-origin:left;animation:grow-x .7s cubic-bezier(.2,.9,.3,1) backwards}
 @keyframes grow-y{from{transform:scaleY(0)}}
 @keyframes grow-x{from{transform:scaleX(0)}}
-.beacon{position:relative;width:54px;height:54px;margin-bottom:22px;display:grid;place-items:center;border-radius:50%;background:var(--btn);color:var(--btn-text)}
-.beacon svg{width:26px;height:26px}
-.beacon::before,.beacon::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);animation:ping 2.4s ease-out infinite}
+.beacon{position:relative;width:54px;height:54px;margin-bottom:22px;display:grid;place-items:center;border-radius:15px}
+.beacon img{width:54px;height:54px;border-radius:15px;display:block}
+.beacon::before,.beacon::after{content:"";position:absolute;inset:0;border-radius:15px;border:2px solid var(--accent);animation:ping 2.4s ease-out infinite}
 .beacon::after{animation-delay:1.2s}
 @keyframes ping{from{opacity:.7}to{opacity:0;transform:scale(2.1)}}
 .btn:active:not(:disabled){transform:scale(.96)}
