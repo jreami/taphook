@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work or behaves unexpectedly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove tokens, secrets and personal data before pasting requests or logs.
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The command you ran and what you sent to taphook.
+      placeholder: |
+        taphook --forward http://localhost:3000
+        curl -X POST http://127.0.0.1:8080/hook -d '{"a":1}'
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: taphook version, Python version and operating system
+      placeholder: taphook 0.2.1, Python 3.13, Windows 11
+    validations:
+      required: true
