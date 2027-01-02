@@ -221,7 +221,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             banner.encode(sys.stdout.encoding or "ascii")
         except (UnicodeError, LookupError):
             banner = startup_banner(rows, unicode_ok=False)
-        print(paint(banner, "cyan", color))
+        print(paint(banner, "magenta", color))
         print(paint("Press Ctrl+C to stop.\n", "dim", color), flush=True)
     if not is_loopback(args.host):
         risk = ("read, replay and delete captured requests" if args.allow_remote_dashboard
